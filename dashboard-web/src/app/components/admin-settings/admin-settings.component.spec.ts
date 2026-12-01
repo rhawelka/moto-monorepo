@@ -70,6 +70,7 @@ describe('AdminSettingsComponent', () => {
                 remove: 'Remove',
                 noZones: 'No zones',
                 zoneValidation: 'Invalid zone',
+                duplicateZoneNames: 'Zone names must be unique',
                 alertTypesTitle: 'Alert types',
                 alertTypesDescription: 'Configured alert types',
                 addAlertType: 'Add alert type',
@@ -77,6 +78,7 @@ describe('AdminSettingsComponent', () => {
                 severity: 'Severity',
                 enabled: 'Enabled',
                 alertTypeValidation: 'Invalid alert type',
+                duplicateAlertNames: 'Alert type names must be unique',
                 atLeastOneAlertType: 'At least one alert type is required',
                 severity_LOW: 'Low',
                 severity_MEDIUM: 'Medium',
@@ -105,7 +107,18 @@ describe('AdminSettingsComponent', () => {
     expect(component.loading()).toBe(false);
     expect(component.mapCenter.getRawValue()).toEqual(settings.mapCenter);
     expect(component.zones.length).toBe(1);
+    expect(component.zones.at(0).getRawValue()).toEqual({
+      name: 'Central',
+      latitude: 50.0614,
+      longitude: 19.9366,
+      radiusKm: 2,
+    });
     expect(component.alertTypes.length).toBe(1);
+    expect(component.alertTypes.at(0).getRawValue()).toEqual({
+      name: 'Road hazard',
+      severity: 'HIGH',
+      enabled: true,
+    });
     expect(component.form.valid).toBe(true);
   });
 
@@ -181,6 +194,50 @@ describe('AdminSettingsComponent', () => {
       feedback,
     );
     expect(successMessage.hidden).toBe(false);
+  });
+
+  it('reloads zones and alert types from the successful save response', () => {
+    const component = fixture.componentInstance;
+    const persistedSettings: AdminSettings = {
+      ...settings,
+      zones: [
+        {
+          ...settings.zones[0],
+          name: 'Northern zone',
+          latitude: 51,
+        },
+      ],
+      alertTypes: [
+        {
+          ...settings.alertTypes[0],
+          name: 'Flood warning',
+          severity: 'CRITICAL',
+          enabled: false,
+        },
+      ],
+    };
+    settingsService.updateSettings.mockReturnValue(of(persistedSettings));
+    component.zones.at(0).controls.name.setValue('Northern zone');
+    component.zones.at(0).controls.latitude.setValue(51);
+    component.alertTypes.at(0).controls.name.setValue('Flood warning');
+    component.alertTypes.at(0).controls.severity.setValue('CRITICAL');
+    component.alertTypes.at(0).controls.enabled.setValue(false);
+
+    component.submit();
+
+    expect(component.zones.at(0).getRawValue()).toEqual({
+      name: 'Northern zone',
+      latitude: 51,
+      longitude: 19.9366,
+      radiusKm: 2,
+    });
+    expect(component.alertTypes.at(0).getRawValue()).toEqual({
+      name: 'Flood warning',
+      severity: 'CRITICAL',
+      enabled: false,
+    });
+    expect(component.form.pristine).toBe(true);
+    expect(component.saved()).toBe(true);
   });
 
   it('displays an alert when settings fail to load', async () => {
