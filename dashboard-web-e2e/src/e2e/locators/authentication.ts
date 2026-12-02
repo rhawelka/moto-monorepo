@@ -12,6 +12,8 @@ export function getAuthenticationLocators(page: Page) {
       name: 'Login',
       exact: true,
     }),
+    profileButton: page.getByRole('button', { name: 'User profile' }),
+    logoutMenuItem: page.getByRole('menuitem', { name: 'Log out' }),
     googleLoginButton: page.getByRole('button', {
       name: 'Continue with Google',
     }),
