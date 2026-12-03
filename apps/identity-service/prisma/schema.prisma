@@ -1,0 +1,39 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("IDENTITY_DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum UserPermission {
+  INCIDENTS_READ
+  INCIDENTS_CREATE
+  INCIDENTS_UPDATE
+  INCIDENTS_DELETE
+  USERS_MANAGE
+  SETTINGS_MANAGE
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  username     String?  @unique
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(USER)
+  status       UserStatus @default(ACTIVE)
+  permissions  UserPermission[] @default([INCIDENTS_READ, INCIDENTS_UPDATE])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
