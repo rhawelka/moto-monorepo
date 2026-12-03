@@ -139,6 +139,58 @@ load its configuration. `PATCH /api/v1/admin/settings` requires administrator
 privileges. Apply the `admin_settings` Prisma migration as part of the standard
 database migration setup.
 
+## Identity & Access service
+
+The Nx application in `apps/identity-service` is a standalone NestJS service
+for registration, login, Google OAuth, and user administration. It stores
+users, roles, statuses, and permissions in its own PostgreSQL database using
+`apps/identity-service/prisma/schema.prisma`; it does not share the API
+monolith's database.
+
+The service listens on port `3100` by default and uses the `/api/v1` prefix.
+Its health check is `GET /api/v1/health`. Identity endpoints include:
+
+| Method   | Endpoint                         | Description                                      |
+| -------- | -------------------------------- | ------------------------------------------------ |
+| `POST`   | `/api/v1/auth/register`          | Register a user                                  |
+| `POST`   | `/api/v1/auth/login`             | Log in with email or username and password       |
+| `GET`    | `/api/v1/auth/google`            | Start Google OAuth                               |
+| `GET`    | `/api/v1/auth/google/callback`   | Complete Google OAuth                            |
+| `GET`    | `/api/v1/auth/profile`           | Return the authenticated user's profile          |
+| `GET`    | `/api/v1/users`                  | List users (requires `USERS_MANAGE`)             |
+| `POST`   | `/api/v1/users`                  | Create a managed user (requires `USERS_MANAGE`)  |
+| `PATCH`  | `/api/v1/users/:id`              | Update a managed user (requires `USERS_MANAGE`)  |
+| `DELETE` | `/api/v1/users/:id`              | Delete a managed user (requires `USERS_MANAGE`)  |
+
+Except for registration, login, Google OAuth, and the health check, endpoints
+require a JWT in the `Authorization: Bearer <token>` header. The service also
+keeps `POST /api/v1/login` as a login alias.
+
+To run it locally, first copy `.env.example` to `.env`. The example configures
+a dedicated identity database on `localhost:5433`. Start that database, apply
+the identity migrations, and start the service:
+
+```sh
+docker compose up -d identity-db
+npx prisma migrate deploy --schema=apps/identity-service/prisma/schema.prisma
+npm run start:identity
+```
+
+Set `IDENTITY_DATABASE_URL` and `JWT_SECRET` for local development. To run the
+service in Docker Compose after applying its migration, use
+`docker compose up -d identity-service`. Google OAuth additionally requires
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`; when running the service
+directly, set `GOOGLE_CALLBACK_URL` to
+`http://localhost:3100/api/v1/auth/google/callback` and register that URL with
+the Google OAuth client. The example `.env` callback URL targets the existing
+monolithic API on port `3000`. Google OAuth variables are not currently passed
+to the service by Docker Compose.
+
+The dashboard and existing API still use the monolith's authentication and
+user endpoints; this service has not yet been wired in as their replacement.
+The identity database also does not currently seed an initial administrator,
+so provision one before using the managed-user endpoints.
+
 ### Incident API
 
 All REST endpoints require a valid JWT in the `Authorization: Bearer <token>`
