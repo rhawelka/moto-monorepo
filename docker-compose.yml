@@ -1,4 +1,40 @@
 services:
+  identity-db:
+    image: postgres:16-alpine
+    container_name: moto-identity-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${IDENTITY_POSTGRES_DB:-moto_identity}
+      POSTGRES_USER: ${IDENTITY_POSTGRES_USER:-moto_identity}
+      POSTGRES_PASSWORD: ${IDENTITY_POSTGRES_PASSWORD:?Set IDENTITY_POSTGRES_PASSWORD in .env}
+    ports:
+      - '${IDENTITY_POSTGRES_PORT:-5433}:5432'
+    volumes:
+      - identity_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${IDENTITY_POSTGRES_USER:-moto_identity} -d ${IDENTITY_POSTGRES_DB:-moto_identity}']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  identity-service:
+    build:
+      context: .
+      dockerfile: identity-service/Dockerfile
+    container_name: moto-identity-service
+    restart: unless-stopped
+    depends_on:
+      identity-db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      IDENTITY_SERVICE_PORT: 3100
+      IDENTITY_DATABASE_URL: postgresql://${IDENTITY_POSTGRES_USER:-moto_identity}:${IDENTITY_POSTGRES_PASSWORD}@identity-db:5432/${IDENTITY_POSTGRES_DB:-moto_identity}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:4200}
+    ports:
+      - '${IDENTITY_SERVICE_PORT:-3100}:3100'
+
   postgres:
     image: postgres:16-alpine
     container_name: moto-postgres
@@ -19,3 +55,4 @@ services:
 
 volumes:
   postgres_data:
+  identity_postgres_data:

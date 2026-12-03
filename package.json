@@ -18,7 +18,9 @@
     "e2e": "npm run e2e:api && npm run e2e:dashboard",
     "build": "npx nx run-many -t build",
     "build:api": "nx build api",
-    "build:ui": "nx build dashboard-web"
+    "build:ui": "nx build dashboard-web",
+    "start:identity": "nx serve identity-service",
+    "build:identity": "nx build identity-service"
   },
   "private": true,
   "devDependencies": {
