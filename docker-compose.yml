@@ -20,7 +20,7 @@ services:
   identity-service:
     build:
       context: .
-      dockerfile: identity-service/Dockerfile
+      dockerfile: apps/identity-service/Dockerfile
     container_name: moto-identity-service
     restart: unless-stopped
     depends_on:

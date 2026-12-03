@@ -1,7 +1,7 @@
 {
   "name": "identity-service",
-  "$schema": "../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "identity-service/src",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/identity-service/src",
   "projectType": "application",
   "tags": [],
   "targets": {
@@ -12,7 +12,7 @@
         "env": {
           "NODE_ENV": "production"
         },
-        "cwd": "identity-service"
+        "cwd": "apps/identity-service"
       },
       "configurations": {
         "development": {
@@ -29,8 +29,8 @@
       "cache": true,
       "executor": "@nx/js:prune-lockfile",
       "outputs": [
-        "{workspaceRoot}/dist/identity-service/package.json",
-        "{workspaceRoot}/dist/identity-service/package-lock.json"
+        "{workspaceRoot}/dist/apps/identity-service/package.json",
+        "{workspaceRoot}/dist/apps/identity-service/package-lock.json"
       ],
       "options": {
         "buildTarget": "build"
@@ -42,7 +42,7 @@
       ],
       "cache": true,
       "outputs": [
-        "{workspaceRoot}/dist/identity-service/workspace_modules"
+        "{workspaceRoot}/dist/apps/identity-service/workspace_modules"
       ],
       "executor": "@nx/js:copy-workspace-modules",
       "options": {
@@ -82,7 +82,7 @@
         "{workspaceRoot}/coverage/{projectRoot}"
       ],
       "options": {
-        "jestConfig": "identity-service/jest.config.cts",
+        "jestConfig": "apps/identity-service/jest.config.cts",
         "passWithNoTests": true
       }
     }

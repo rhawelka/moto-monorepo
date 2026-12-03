@@ -45,7 +45,7 @@
       ],
       "sourceMaps": true,
       "outFiles": [
-        "${workspaceFolder}/identity-service/dist/**/*.(m|c|)js",
+        "${workspaceFolder}/dist/apps/identity-service/**/*.(m|c|)js",
         "!**/node_modules/**"
       ]
     }
