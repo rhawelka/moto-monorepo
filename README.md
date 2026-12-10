@@ -240,6 +240,10 @@ npm run start:api
 ```
 
 The API is available at `http://localhost:3000/api/v1`.
+Interactive Swagger documentation is available at
+`http://localhost:3000/api/v1/docs`; the OpenAPI JSON is at
+`http://localhost:3000/api/v1/docs-json`. Use **Authorize** in Swagger UI to
+set a JWT bearer token for protected endpoints.
 
 Start the dashboard in another terminal:
 

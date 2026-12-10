@@ -17,6 +17,13 @@ import { AuthGuard } from '@nestjs/passport';
 import { LoggerService } from '@moto-monorepo/services';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import type {
   Request as ExpressRequest,
   Response as ExpressResponse,
@@ -36,6 +43,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 @Controller('auth')
+@ApiTags('Authentication')
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
@@ -44,18 +52,39 @@ export class AuthController {
   ) {}
 
   @Post('register')
+  @ApiOperation({ summary: 'Register a new user' })
+  @ApiBody({ type: CreateUserDto })
+  @ApiResponse({ status: 201, description: 'User registered and JWT issued.' })
+  @ApiResponse({ status: 400, description: 'Invalid registration data.' })
+  @ApiResponse({
+    status: 409,
+    description: 'Email or username already exists.',
+  })
   register(@Body() dto: CreateUserDto) {
     this.logger.log(`Registering new user with email: ${dto.email}`);
     return this.authService.register(dto);
   }
 
   @Post('login')
+  @ApiOperation({ summary: 'Log in with email and password' })
+  @ApiBody({ type: LoginDto })
+  @ApiResponse({
+    status: 201,
+    description: 'Login successful; returns user and JWT.',
+  })
+  @ApiResponse({ status: 401, description: 'Invalid credentials.' })
   login(@Body() dto: LoginDto) {
     this.logger.log(`Login attempt for email: ${dto.email}`);
     return this.authService.login(dto);
   }
 
   @Get('google')
+  @ApiOperation({ summary: 'Start Google OAuth sign-in' })
+  @ApiResponse({
+    status: 302,
+    description: 'Redirects to Google for authorization.',
+  })
+  @ApiResponse({ status: 503, description: 'Google OAuth is not configured.' })
   startGoogleLogin(@Res() response: ExpressResponse): void {
     const clientId = this.configService.get<string>('GOOGLE_CLIENT_ID');
     const callbackUrl = this.getGoogleCallbackUrl();
@@ -87,6 +116,11 @@ export class AuthController {
   }
 
   @Get('google/callback')
+  @ApiOperation({ summary: 'Complete Google OAuth sign-in' })
+  @ApiResponse({
+    status: 302,
+    description: 'Redirects to the frontend login or callback page.',
+  })
   async completeGoogleLogin(
     @Req() request: ExpressRequest,
     @Res() response: ExpressResponse,
@@ -134,6 +168,8 @@ export class AuthController {
   }
 
   @Post('logout')
+  @ApiOperation({ summary: 'Log out the current client' })
+  @ApiResponse({ status: 201, description: 'Logout confirmation.' })
   logout() {
     // Stateless JWT logout is handled on client by clearing the token.
     // If using HttpOnly Cookies, clear cookie here via Response.
@@ -142,6 +178,10 @@ export class AuthController {
 
   @UseGuards(AuthGuard('jwt'))
   @Get('profile')
+  @ApiBearerAuth('JWT')
+  @ApiOperation({ summary: 'Get the authenticated user profile' })
+  @ApiResponse({ status: 200, description: 'Current user profile.' })
+  @ApiResponse({ status: 401, description: 'Missing or invalid JWT.' })
   getProfile(
     @Request()
     req: {
